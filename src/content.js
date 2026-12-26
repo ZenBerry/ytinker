@@ -8,8 +8,6 @@
 
   let settings = { ...DEFAULT_SETTINGS };
   let hideHoldActive = false;
-  let chapterObserver = null;
-  let chapterNormalizeQueued = false;
 
   const style = document.createElement("style");
   style.textContent = `
@@ -28,18 +26,15 @@
       transition: none !important;
     }
 
-    html.ytinker-monolith-progress .html5-video-player .ytp-chapter-title,
-    html.ytinker-monolith-progress .html5-video-player .ytp-chapter-container:not(:first-child),
-    html.ytinker-monolith-progress .html5-video-player .ytp-chapter-hover-container:not(:first-child) {
+    html.ytinker-monolith-progress .html5-video-player .ytp-chapter-title {
       display: none !important;
     }
 
-    html.ytinker-monolith-progress .html5-video-player .ytp-chapter-container:first-child,
-    html.ytinker-monolith-progress .html5-video-player .ytp-chapter-hover-container:first-child {
-      width: 100% !important;
-      margin-left: 0 !important;
-      margin-right: 0 !important;
-      border-radius: 0 !important;
+    /* Bridge the desktop player's 4px gaps without resizing its chapter hit targets. */
+    html.ytinker-monolith-progress .html5-video-player .ytp-chapters-container
+      > :is(.ytp-chapter-container, .ytp-chapter-hover-container)[style*="margin-right: 4px"]:not(:last-child)
+      > .ytp-progress-list {
+      width: calc(100% + 4px) !important;
     }
 
     html.ytinker-monolith-progress .html5-video-player .ytp-progress-list,
@@ -91,60 +86,6 @@
 
   function applyChapterMode() {
     document.documentElement.classList.toggle("ytinker-monolith-progress", settings.hideChapters);
-    if (settings.hideChapters) {
-      startChapterObserver();
-      queueChapterNormalize();
-    } else {
-      stopChapterObserver();
-      restoreChapterWidths();
-    }
-  }
-
-  function getChapterNodes() {
-    return Array.from(document.querySelectorAll(".html5-video-player .ytp-chapter-container, .html5-video-player .ytp-chapter-hover-container"));
-  }
-
-  function queueChapterNormalize() {
-    if (chapterNormalizeQueued) return;
-    chapterNormalizeQueued = true;
-    requestAnimationFrame(() => {
-      chapterNormalizeQueued = false;
-      if (!settings.hideChapters) return;
-      const nodes = getChapterNodes();
-      nodes.forEach((node, index) => {
-        if (!Object.prototype.hasOwnProperty.call(node.dataset, "ytinkerOriginalStyle")) {
-          node.dataset.ytinkerOriginalStyle = node.getAttribute("style") || "";
-        }
-        if (index === 0) {
-          node.style.setProperty("width", "100%", "important");
-          node.style.setProperty("margin-left", "0", "important");
-          node.style.setProperty("margin-right", "0", "important");
-        } else {
-          node.style.setProperty("display", "none", "important");
-        }
-      });
-    });
-  }
-
-  function restoreChapterWidths() {
-    getChapterNodes().forEach((node) => {
-      if (!Object.prototype.hasOwnProperty.call(node.dataset, "ytinkerOriginalStyle")) return;
-      node.setAttribute("style", node.dataset.ytinkerOriginalStyle);
-      delete node.dataset.ytinkerOriginalStyle;
-    });
-  }
-
-  function startChapterObserver() {
-    if (chapterObserver) return;
-    chapterObserver = new MutationObserver(queueChapterNormalize);
-    const root = document.documentElement || document.body;
-    if (root) chapterObserver.observe(root, { childList: true, subtree: true });
-  }
-
-  function stopChapterObserver() {
-    if (!chapterObserver) return;
-    chapterObserver.disconnect();
-    chapterObserver = null;
   }
 
   function seekBy(seconds) {
