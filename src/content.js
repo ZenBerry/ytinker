@@ -30,6 +30,14 @@
       display: none !important;
     }
 
+    /* Keep all chapters level while the native progress bar expands on hover. */
+    html.ytinker-monolith-progress .html5-video-player .ytp-chapters-container
+      > :is(.ytp-chapter-container, .ytp-chapter-hover-container) {
+      transform: none !important;
+      bottom: auto !important;
+      transition: none !important;
+    }
+
     /* Bridge the desktop player's 4px gaps without resizing its chapter hit targets. */
     html.ytinker-monolith-progress .html5-video-player .ytp-chapters-container
       > :is(.ytp-chapter-container, .ytp-chapter-hover-container)[style*="margin-right: 4px"]:not(:last-child)
